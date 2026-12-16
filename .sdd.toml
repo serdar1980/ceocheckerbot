@@ -1,0 +1,79 @@
+# .sdd.toml — единственное место с данными проекта.
+
+[project]
+name = "ceocheckerbot"
+description = "Проверка сео наполнения по указанным урл. Телеграм-бот на Go."
+kind = "software"
+language = "русский"
+forbidden_words = []
+
+[repo]
+vcs = "git"
+url = "https://github.com/serdar1980/ceocheckerbot"
+host = "github"
+default_branch = "main"
+
+[tracker]
+system = "github-issues"
+issue_prefix = "#"
+branch_format = "future/{n}-{slug}"
+no_tracker_note = ""
+
+[verification]
+method = "тесты и CI"
+evidence = "прошедший CI и раздел «Результаты» спецификации"
+reviewer = "автор, если не оговорено отдельного разрешения"
+
+[specs]
+check = "py -3 specs/check.py"
+
+[docs]
+baseline = "README.md"
+artifacts = []
+
+[rules]
+extra = ["specs/rules/releases_rule.md"]
+
+[policy]
+agent_vcs = "forbidden"
+agent_publish = "forbidden"
+coauthor_trailer = false
+secrets_example = ".env.example"
+allow_external_sdd_frameworks = false
+
+[open_questions]
+items = [
+  "Что бот хранит между перезапусками — решить отдельной спецификацией",
+]
+
+[stack]
+name = "go"
+version_file = "go.mod"
+rules = "specs/rules/go_rule.md"
+layout = [
+  "cmd/ceocheckerbot — точка входа",
+  "internal/<пакет> — остальное, по пакету на ответственность",
+]
+extra_rules = [
+  "Каждая спецификация ведётся в своей ветке future/{n}-{slug}: {n} — номер issue, {slug} — слаг каталога specs/.",
+]
+
+[commands]
+build = "go build ./..."
+build_all = ""
+lint = "go vet ./..."
+test = "go test ./..."
+
+[ci]
+system = "github-actions"
+test_workflow = ".github/workflows/test.yml"
+gates = ["lint", "test", "specs check"]
+
+[release]
+tag_format = "vX.Y.Z"
+tag_branch = "main"
+version_source = "git describe при сборке"
+notes_file = "RELEASE-NOTES.adoc"
+release_workflow = ".github/workflows/release.yml"
+release_command = ""
+major_requires_author = true
