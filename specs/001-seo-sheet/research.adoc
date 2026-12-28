@@ -1,0 +1,65 @@
+= 001 — исследование
+:toc: left
+:toc-title: Содержание
+:revdate: 2026-12-28
+
+Факты, на которых стоит реализация: поведение Google API, снимок эталона,
+длина примера имени листа. Для каждого — данные и способ получения.
+
+== Вопрос
+
+. Может ли Sheets API создать заявку на доступ к чужой таблице.
+. Как отличить право на редактирование от отсутствия права, не записывая
+  в таблицу.
+. Какова раскладка снимка `docs/seo-etalon.xlsx` и длина имени
+  `vse-poleznaya-informaciya`.
+. Какие области OAuth нужны для записи через Sheets API и для чтения
+  `capabilities.canModifyContent`.
+
+== Метод
+
+. Документация Sheets API v4 `spreadsheets.get` и список методов
+  `spreadsheets`: заявка на доступ среди методов отсутствует.
+  Дата обращения: 2026-12-28.
+. Документация Drive API v3 `files.get`: поле
+  `capabilities.canModifyContent` — «Whether the current user can modify
+  the content of this file». Области: `drive`, `drive.readonly`,
+  `drive.file`, `drive.metadata`, `drive.metadata.readonly` и другие
+  из списка метода. Дата обращения: 2026-12-28.
+. Документация Sheets API scopes: запись —
+  `https://www.googleapis.com/auth/spreadsheets`. Дата обращения:
+  2026-12-28.
+. Файл `docs/seo-etalon.xlsx` разобран как ZIP/XML без правки книги.
+  Длина имени посчитана в знаках Unicode.
+
+== Находки
+
+. У Sheets API нет метода, который создаёт заявку на доступ. Заявку
+  создаёт интерфейс Google: страница «You need access» / «Запросить
+  доступ», кнопка нажимается в уже вошедшем браузере.
+. `spreadsheets.get` при успехе не говорит, есть ли право именно на
+  редактирование: ответ 200 возможен и у читателя. Пробная запись
+  нарушила бы К6. `files.get` с `fields=capabilities.canModifyContent`
+  даёт признак правки без записи в ячейки. Если файла нет в доступе,
+  Drive отвечает отказом, и это тоже «права на редактирование нет».
+. Снимок эталона: лист `pages` — 2 строки, заголовок `url`, `title`,
+  `description`; лист `images` — 87 строк, заголовок `url`, `role`,
+  `src`, `alt`, `title`, 86 картинок, у всех `role` = `image`.
+. Имя `vse-poleznaya-informaciya` — 25 знаков.
+. Область `drive.file` видит только файлы, которые создало или открыло
+  само приложение, и для чужой таблицы пользователя не подходит.
+  Для `files.get` достаточно `drive.metadata.readonly`.
+
+== Выводы для спецификации
+
+. Заявку на доступ создаёт браузер с профилем `CHROME_PROFILE_DIR`.
+  Sheets API заявку не создаёт.
+. Право на редактирование проверяется через Drive API
+  `capabilities.canModifyContent`. Запись идёт через Sheets API.
+. Refresh token выдаётся с областями
+  `https://www.googleapis.com/auth/spreadsheets` и
+  `https://www.googleapis.com/auth/drive.metadata.readonly`.
+. В книге пользователя страница лежит одним листом: сверху запись
+  `url`, `title`, `description`, ниже картинки `role`, `src`, `alt`,
+  `title`. Снимок `docs/seo-etalon.xlsx` не перевёрстывается.
+. Новые зависимости Go названы в `spec.adoc`.

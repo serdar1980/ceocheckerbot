@@ -1,0 +1,6 @@
+.git
+.env
+specs
+docs
+**/*_test.go
+**/testdata
