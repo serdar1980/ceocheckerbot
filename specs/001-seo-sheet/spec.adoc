@@ -153,11 +153,14 @@ Google, Telegram и PostgreSQL.
 в тестах не участвуют. Команды `go build ./...`, `go vet ./...` и
 `py -3 specs/check.py` завершились без ошибок.
 
-. К1. `internal/sheetname.TestK1LengthBounds` и
-  `internal/dialog.TestK1InvalidNameDoesNotCreateSheet`: имя из 1 знака
+. К1. `internal/sheetname.TestK1LengthBounds`,
+  `internal/dialog.TestK1InvalidNameDoesNotCreateSheet` и
+  `internal/dialog.TestK1SheetNameKeepsEdgeSpaces`: имя из 1 знака
   принято, имя из 99 знаков принято, имя из 0 знаков отклонено и лист не
-  создан, имя из 100 знаков отклонено и лист не создан. Вызовов записи при
-  отказе — 0.
+  создан, имя из 100 знаков отклонено и лист не создан. Имя из одного
+  пробела принято и лист создан с этим именем. Имя из 99 букв `n` и
+  краевого пробела (100 знаков) отклонено, лист не создан, вызовов записи
+  — 0. Символы имени не обрезаются. Вызовов записи при отказе — 0.
 . К2. `internal/sheetname.TestK2ForbiddenRunes` и
   `internal/dialog.TestK2ForbiddenNameDoesNotCreateSheet`: 7 отказов, по
   одному на знаки `:`, `\`, `/`, `?`, `*`, `[`, `]`. Лист не создавался.

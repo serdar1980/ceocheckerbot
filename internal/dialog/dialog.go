@@ -40,13 +40,13 @@ func New(st store.Store, acc *access.Service, pages page.Fetcher, book sheet.Boo
 
 // Handle возвращает ответ пользователю. На одно сообщение связка читается из хранилища один раз.
 func (d *Dialog) Handle(ctx context.Context, telegramID int64, text string) (string, error) {
-	text = strings.TrimSpace(text)
 	binding, hasBinding, err := d.Store.Get(ctx, telegramID)
 	if err != nil {
 		return "", fmt.Errorf("чтение связки: %w", err)
 	}
 
-	if id, raw, ok := parseSpreadsheet(text); ok {
+	trimmed := strings.TrimSpace(text)
+	if id, raw, ok := parseSpreadsheet(trimmed); ok {
 		if err := d.Store.Put(ctx, telegramID, raw); err != nil {
 			return "", fmt.Errorf("сохранение связки: %w", err)
 		}
@@ -58,7 +58,7 @@ func (d *Dialog) Handle(ctx context.Context, telegramID int64, text string) (str
 		return d.finishWrite(ctx, telegramID, binding, hasBinding, pageURL, text)
 	}
 
-	if isPageURL(text) {
+	if isPageURL(trimmed) {
 		if !hasBinding {
 			return "Сначала пришлите ссылку на Google-таблицу.", nil
 		}
@@ -73,7 +73,7 @@ func (d *Dialog) Handle(ctx context.Context, telegramID int64, text string) (str
 		if !allowed {
 			return access.ConfirmMessage(), nil
 		}
-		d.pendingPage[telegramID] = text
+		d.pendingPage[telegramID] = trimmed
 		return "Пришлите имя листа.", nil
 	}
 

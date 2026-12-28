@@ -77,6 +77,50 @@ func TestK1InvalidNameDoesNotCreateSheet(t *testing.T) {
 	}
 }
 
+func TestK1SheetNameKeepsEdgeSpaces(t *testing.T) {
+	ctx := context.Background()
+
+	dSpace, bookSpace, _, _ := newAllowedDialog(t)
+	if _, err := dSpace.Handle(ctx, userID, sheetURL); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := dSpace.Handle(ctx, userID, pageURL); err != nil {
+		t.Fatal(err)
+	}
+	reply, err := dSpace.Handle(ctx, userID, " ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if reply != "Лист записан." {
+		t.Fatalf("имя из одного пробела должно приниматься: %q", reply)
+	}
+	if !bookSpace.HasSheet("bookABC", " ") {
+		t.Fatal("лист должен получить имя из одного пробела без обрезки")
+	}
+
+	dLong, bookLong, _, _ := newAllowedDialog(t)
+	if _, err := dLong.Handle(ctx, userID, sheetURL); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := dLong.Handle(ctx, userID, pageURL); err != nil {
+		t.Fatal(err)
+	}
+	name100 := strings.Repeat("n", 99) + " "
+	reply, err = dLong.Handle(ctx, userID, name100)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(reply, "другое имя") {
+		t.Fatalf("имя из 99 знаков и краевого пробела должно отклоняться: %q", reply)
+	}
+	if bookLong.HasSheet("bookABC", name100) || bookLong.HasSheet("bookABC", strings.Repeat("n", 99)) {
+		t.Fatal("после отказа лист не должен создаваться")
+	}
+	if bookLong.WriteCalls() != 0 {
+		t.Fatalf("при отказе WriteCalls = %d, ожидалось 0", bookLong.WriteCalls())
+	}
+}
+
 func TestK2ForbiddenNameDoesNotCreateSheet(t *testing.T) {
 	marks := []string{":", `\`, "/", "?", "*", "[", "]"}
 	rejected := 0
