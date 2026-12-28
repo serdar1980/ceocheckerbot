@@ -3,7 +3,7 @@
 :toc-title: Содержание
 :sectnums:
 :revdate: 2026-12-28
-:status: draft
+:status: implemented
 :issue: #5
 
 == Что и зачем
@@ -68,3 +68,19 @@
   уже выдан доступ, и писать в неё. Нужно ли закреплять таблицу за одним
   пользователем — не решено.
 . Число сообщений от одного пользователя не ограничено.
+
+== Результаты
+
+Измерение: `go test ./...` на локальных серверах теста. `go build ./...`,
+`go vet ./...` и `py -3 specs/check.py` завершились без ошибок.
+
+. К1. `internal/page.TestK1CheckAddr`: 30 закрытых адресов из 30 отклонены,
+  7 публичных из 7 разрешены.
+. К2. `internal/page.TestK2InternalAddressIsNotRequested`: отказ по IP и по
+  имени `localhost`, запросов на сервер — 0.
+. К3. `internal/page.TestK3RedirectToInternalAddress`: запросов на внешний
+  сервер — 1, на внутренний — 0.
+. К4. `internal/page.TestK4ProxyIsNotUsed`: у транспорта загрузчика прокси
+  не задан.
+. К5. `internal/dialog.TestK5ForbiddenAddressWritesNothing`: ответ с
+  объяснением, записей — 0.

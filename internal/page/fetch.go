@@ -6,7 +6,6 @@ import (
 	"io"
 	"net/http"
 	"net/url"
-	"time"
 )
 
 // Fetcher загружает HTML страницы.
@@ -14,13 +13,14 @@ type Fetcher interface {
 	Fetch(ctx context.Context, pageURL string) (*Snapshot, error)
 }
 
-// HTTPFetcher ходит на страницу по HTTP. В тестах подменяется.
+// HTTPFetcher ходит на страницу по HTTP. Клиент из NewHTTPFetcher открывает
+// только публичные адреса.
 type HTTPFetcher struct {
 	Client *http.Client
 }
 
 func NewHTTPFetcher() *HTTPFetcher {
-	return &HTTPFetcher{Client: &http.Client{Timeout: 30 * time.Second}}
+	return &HTTPFetcher{Client: guardedClient(checkAddr)}
 }
 
 func (f *HTTPFetcher) Fetch(ctx context.Context, pageURL string) (*Snapshot, error) {

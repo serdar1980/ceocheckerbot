@@ -19,7 +19,7 @@ func TestFetchResolvesImagesAfterRedirect(t *testing.T) {
 	srv := httptest.NewServer(mux)
 	defer srv.Close()
 
-	snap, err := NewHTTPFetcher().Fetch(context.Background(), srv.URL+"/blog")
+	snap, err := (&HTTPFetcher{Client: srv.Client()}).Fetch(context.Background(), srv.URL+"/blog")
 	if err != nil {
 		t.Fatal(err)
 	}

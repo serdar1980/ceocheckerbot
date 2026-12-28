@@ -3,6 +3,7 @@ package dialog
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -188,6 +189,18 @@ func TestSpreadsheetIDFromMultiAccountLink(t *testing.T) {
 	id, ok := SpreadsheetID("https://docs.google.com/spreadsheets/u/1/d/OTHER/edit#gid=0")
 	if !ok || id != "OTHER" {
 		t.Fatalf("id %q, ok=%v", id, ok)
+	}
+}
+
+func TestK5ForbiddenAddressWritesNothing(t *testing.T) {
+	f := newFixture(true)
+	f.send(t, sheetURL)
+	f.pages.Err = fmt.Errorf("загрузка страницы: %w", page.ErrForbiddenAddress)
+	if reply := f.send(t, "http://postgres:5432/"); !strings.Contains(reply, "только сайты в интернете") {
+		t.Fatalf("ответ %q", reply)
+	}
+	if f.book.WriteCalls() != 0 {
+		t.Fatalf("на запрещённый адрес записей %d, ожидалось 0", f.book.WriteCalls())
 	}
 }
 
