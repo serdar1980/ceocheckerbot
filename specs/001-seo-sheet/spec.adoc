@@ -3,7 +3,7 @@
 :toc-title: Содержание
 :sectnums:
 :revdate: 2026-12-28
-:status: draft
+:status: implemented
 :issue: #1
 
 == Что и зачем
@@ -14,7 +14,8 @@
 листа. Бот записывает SEO-поля этой страницы на один лист с этим названием.
 
 Списки разных адресов не смешиваются: у каждого названия свой лист.
-Спецификация — дельта к каркасу в `README.md`. Кода бота ещё нет.
+Спецификация — дельта к каркасу, который был в `README.md` до этого
+изменения. Текущее состояние после реализации записано в `README.md`.
 
 == Результат изменения
 
@@ -58,7 +59,7 @@
   `title` — текст тега `title`. `description` — `content` у
   `meta name="description"`. `src` — абсолютный URL. Пробелы по краям
   обрезаются, внутренние пробелы и регистр сохраняются. Пустой `alt` или
-  `title` пишется пустой ячейкой. В этом драфте `role` записанных картинок
+  `title` пишется пустой ячейкой. В этом изменении `role` записанных картинок
   равен `image`.
 . В лист попадают `img` внутри элемента, у которого класс содержит
   `collection__item`. Пропускаются svg, `src` с `logo` и счётчик
@@ -73,7 +74,6 @@
   `POSTGRES_DB`, `POSTGRES_USER` и `POSTGRES_PASSWORD` из окружения.
   Образец ключей — `.env.example`. Состав служб задают `Dockerfile` и
   `docker-compose.yml`.
-
 . Новые зависимости Go: `github.com/chromedp/chromedp` — браузер запроса
   доступа; `github.com/jackc/pgx/v5` — PostgreSQL; `golang.org/x/net` —
   разбор HTML; `golang.org/x/oauth2` — обмен refresh token;
@@ -145,3 +145,41 @@ Google, Telegram и PostgreSQL.
 . Входят ли проверка раз в сутки, файл Excel, параллельный обход многих
   адресов, база адресов на проверке, меню проверки и удаления и пометка
   листа как архив в следующее изменение.
+
+== Результаты
+
+Измерение: `go test ./...` на фикстурах и подменах таблицы, хранилища,
+проверки права и запроса доступа. Сеть, живой Google, Telegram и PostgreSQL
+в тестах не участвуют. Команды `go build ./...`, `go vet ./...` и
+`py -3 specs/check.py` завершились без ошибок.
+
+. К1. `internal/sheetname.TestK1LengthBounds` и
+  `internal/dialog.TestK1InvalidNameDoesNotCreateSheet`: имя из 1 знака
+  принято, имя из 99 знаков принято, имя из 0 знаков отклонено и лист не
+  создан, имя из 100 знаков отклонено и лист не создан. Вызовов записи при
+  отказе — 0.
+. К2. `internal/sheetname.TestK2ForbiddenRunes` и
+  `internal/dialog.TestK2ForbiddenNameDoesNotCreateSheet`: 7 отказов, по
+  одному на знаки `:`, `\`, `/`, `?`, `*`, `[`, `]`. Лист не создавался.
+. К3. `internal/sheetname.TestK3ExampleName` и
+  `internal/dialog.TestK3ExampleSheetName`: имя
+  `vse-poleznaya-informaciya` принято, длина 25 знаков, лист создан с этим
+  именем без префикса.
+. К4. `internal/sheet.TestK4K5SheetIsolation` и
+  `internal/dialog.TestK4K5ViaDialog`: после записи листа A и листа B число
+  строк листа A совпало с числом до записи B.
+. К5. Те же тесты: повторная запись имени A заменила строки листа A, число
+  строк листа B осталось прежним.
+. К6. `internal/dialog.TestK6NoWriteWithoutAccess`: при отказе в праве
+  вызовов записи — 0, ответ содержит `chenballbey890@gmail.com`.
+. К7. `internal/page.TestK7ConflictingDuplicateSrc` и
+  `internal/dialog.TestK7ConflictWritesZeroRows`: повтор абсолютного `src`
+  с разными `alt` или `title` дал отказ, в подмену таблицы ушло 0 записей
+  этой страницы.
+. К8. `internal/access.TestK8NoRequestWhenEditAllowed` и
+  `internal/dialog.TestK8NoAccessRequestWhenAllowed`: при уже выданном
+  праве запрос доступа выполнен 0 раз.
+. К9. `internal/dialog.TestK9BindingReadOnceAfterRestart`: после создания
+  нового обработчика на том же хранилище связка прочитана 1 раз, адрес
+  страницы принят без повторной ссылки на таблицу.
+
