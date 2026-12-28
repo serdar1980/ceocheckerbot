@@ -1,0 +1,26 @@
+= 001 — задачи
+:revdate: 2026-12-28
+
+Шаги в порядке выполнения. Каждый проверяется отдельно: рядом указано чем.
+
+. Записать `plan.adoc`, `tasks.adoc` и `research.adoc` — файлы на месте,
+  `py -3 specs/check.py` без ошибок.
+. Назвать в `spec.adoc` зависимости, области OAuth, проверку права через
+  Drive API и раскладку листа — текст спецификации совпадает с планом,
+  статус ещё `draft`.
+. Пакет `internal/sheetname`: К1, К2, К3 — `go test ./internal/sheetname`.
+. Пакет `internal/page`: отбор `collection__item`, пропуски и К7 —
+  `go test ./internal/page`.
+. Пакеты `internal/sheet` и `internal/dialog`: К4, К5, К6 —
+  `go test ./internal/sheet ./internal/dialog`.
+. Пакет `internal/access`: К6 и К8 — `go test ./internal/access`.
+. Пакет `internal/store` и сценарий после перезапуска: К9 —
+  `go test ./internal/store ./internal/dialog`.
+. Конфигурация, Google, Chrome, Telegram, точка входа — `go build ./...`
+  и `go vet ./...`. Тесты по-прежнему без сети.
+. `Dockerfile` и `docker-compose.yml`: три службы, тома
+  `POSTGRES_DATA_DIR` и `CHROME_PROFILE_DIR` — файлы описывают состав из
+  спецификации.
+. Обновить `README.md`, прогнать `go build ./...`, `go vet ./...`,
+  `go test ./...`, `py -3 specs/check.py`, выставить
+  `:status: implemented` и заполнить «Результаты» по К1–К9.
