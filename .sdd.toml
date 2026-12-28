@@ -7,6 +7,9 @@ kind = "software"
 language = "русский"
 forbidden_words = []
 
+[telegram]
+url = "https://t.me/ceocheckerbot"
+
 [repo]
 vcs = "git"
 url = "https://github.com/serdar1980/ceocheckerbot"
@@ -32,7 +35,7 @@ baseline = "README.md"
 artifacts = []
 
 [rules]
-extra = ["specs/rules/releases_rule.md"]
+extra = ["specs/rules/releases_rule.md", "specs/rules/agents_rule.md"]
 
 [policy]
 agent_vcs = "forbidden"

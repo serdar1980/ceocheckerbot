@@ -4,6 +4,7 @@ package page
 import (
 	"fmt"
 	"net/url"
+	"regexp"
 	"strings"
 
 	"golang.org/x/net/html"
@@ -45,19 +46,16 @@ func Parse(base *url.URL, htmlSrc string) (*Snapshot, error) {
 
 	snap := &Snapshot{URL: strings.TrimSpace(base.String())}
 	var images []rawImage
-	var walk func(*html.Node, bool)
-	walk = func(n *html.Node, inCollection bool) {
+	var walk func(*html.Node)
+	walk = func(n *html.Node) {
 		if n.Type == html.ElementNode {
 			if n.Data == "title" && snap.Title == "" {
 				snap.Title = strings.TrimSpace(textContent(n))
 			}
-			if n.Data == "meta" && attr(n, "name") == "description" && snap.Description == "" {
+			if n.Data == "meta" && strings.EqualFold(attr(n, "name"), "description") && snap.Description == "" {
 				snap.Description = strings.TrimSpace(attr(n, "content"))
 			}
-			if classContains(attr(n, "class"), "collection__item") {
-				inCollection = true
-			}
-			if n.Data == "img" && inCollection {
+			if n.Data == "img" {
 				images = append(images, rawImage{
 					src:   attr(n, "src"),
 					alt:   attr(n, "alt"),
@@ -66,10 +64,10 @@ func Parse(base *url.URL, htmlSrc string) (*Snapshot, error) {
 			}
 		}
 		for c := n.FirstChild; c != nil; c = c.NextSibling {
-			walk(c, inCollection)
+			walk(c)
 		}
 	}
-	walk(doc, false)
+	walk(doc)
 
 	seen := make(map[string]Image)
 	order := make([]string, 0)
@@ -77,13 +75,7 @@ func Parse(base *url.URL, htmlSrc string) (*Snapshot, error) {
 		if skipSrc(raw.src) {
 			continue
 		}
-		abs, err := absoluteURL(base, raw.src)
-		if err != nil {
-			return nil, err
-		}
-		if skipSrc(abs) {
-			continue
-		}
+		abs := absoluteURL(base, raw.src)
 		img := Image{
 			Role:  imageRole,
 			Src:   abs,
@@ -112,28 +104,32 @@ type rawImage struct {
 	src, alt, title string
 }
 
+// skipSrc отсеивает то, что не описывается в листе: пустые и встроенные адреса,
+// svg, логотипы и счётчик. Регистр адреса не важен.
 func skipSrc(src string) bool {
-	s := strings.TrimSpace(src)
-	if s == "" {
-		return true
-	}
-	lower := strings.ToLower(s)
-	if strings.Contains(lower, ".svg") || strings.Contains(s, "logo") || strings.Contains(s, "mc.yandex.ru") {
-		return true
-	}
-	return false
+	s := strings.ToLower(strings.TrimSpace(src))
+	return s == "" || strings.HasPrefix(s, "data:") || strings.Contains(s, ".svg") ||
+		strings.Contains(s, "logo") || strings.Contains(s, "mc.yandex.ru")
 }
 
-func absoluteURL(base *url.URL, src string) (string, error) {
-	ref, err := url.Parse(strings.TrimSpace(src))
+// percentRe находит знак процента вместе с двумя шестнадцатеричными цифрами, если они есть.
+var percentRe = regexp.MustCompile(`%([0-9a-fA-F]{2})?`)
+
+// absoluteURL считает адрес от base. Одиночный процент экранируется, как в
+// браузере. Адрес, который не разбирается и после этого, остаётся как на странице.
+func absoluteURL(base *url.URL, src string) string {
+	src = strings.TrimSpace(src)
+	escaped := percentRe.ReplaceAllStringFunc(src, func(m string) string {
+		if m == "%" {
+			return "%25"
+		}
+		return m
+	})
+	ref, err := url.Parse(escaped)
 	if err != nil {
-		return "", fmt.Errorf("адрес картинки %q: %w", src, err)
+		return src
 	}
-	return base.ResolveReference(ref).String(), nil
-}
-
-func classContains(class, token string) bool {
-	return strings.Contains(class, token)
+	return base.ResolveReference(ref).String()
 }
 
 func attr(n *html.Node, key string) string {

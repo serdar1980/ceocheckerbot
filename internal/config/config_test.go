@@ -20,7 +20,6 @@ func TestLoadFromExampleKeys(t *testing.T) {
 		EnvGoogleClientID:     "id",
 		EnvGoogleClientSecret: "secret",
 		EnvGoogleRefreshToken: "refresh",
-		EnvChromeProfileDir:   "/host/chrome",
 		EnvPostgresHost:       "postgres",
 		EnvPostgresPort:       "5432",
 		EnvPostgresDB:         "ceo",
@@ -31,9 +30,6 @@ func TestLoadFromExampleKeys(t *testing.T) {
 	cfg, err := LoadFrom(func(key string) string { return values[key] })
 	if err != nil {
 		t.Fatal(err)
-	}
-	if cfg.ChromeDebugURL != "http://chrome:9222" {
-		t.Fatalf("адрес отладки Chrome по умолчанию: %q", cfg.ChromeDebugURL)
 	}
 	if !strings.Contains(cfg.PostgresDSN(), "postgres:5432") {
 		t.Fatalf("DSN: хост и порт должны войти в строку подключения")
@@ -52,7 +48,6 @@ func TestEnvExampleListsKeys(t *testing.T) {
 		EnvGoogleClientID,
 		EnvGoogleClientSecret,
 		EnvGoogleRefreshToken,
-		EnvChromeProfileDir,
 		EnvPostgresHost,
 		EnvPostgresPort,
 		EnvPostgresDB,

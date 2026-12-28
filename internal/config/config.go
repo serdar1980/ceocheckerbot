@@ -14,14 +14,12 @@ const (
 	EnvGoogleClientID     = "GOOGLE_CLIENT_ID"
 	EnvGoogleClientSecret = "GOOGLE_CLIENT_SECRET"
 	EnvGoogleRefreshToken = "GOOGLE_REFRESH_TOKEN"
-	EnvChromeProfileDir   = "CHROME_PROFILE_DIR"
 	EnvPostgresHost       = "POSTGRES_HOST"
 	EnvPostgresPort       = "POSTGRES_PORT"
 	EnvPostgresDB         = "POSTGRES_DB"
 	EnvPostgresUser       = "POSTGRES_USER"
 	EnvPostgresPassword   = "POSTGRES_PASSWORD"
 	EnvPostgresDataDir    = "POSTGRES_DATA_DIR"
-	EnvChromeDebugURL     = "CHROME_DEBUG_URL"
 )
 
 // Config — значения запуска. Пароль Google сюда не входит.
@@ -30,14 +28,12 @@ type Config struct {
 	GoogleClientID     string
 	GoogleClientSecret string
 	GoogleRefreshToken string
-	ChromeProfileDir   string
 	PostgresHost       string
 	PostgresPort       string
 	PostgresDB         string
 	PostgresUser       string
 	PostgresPassword   string
 	PostgresDataDir    string
-	ChromeDebugURL     string
 }
 
 // Load читает окружение процесса.
@@ -52,17 +48,12 @@ func LoadFrom(getenv func(string) string) (Config, error) {
 		GoogleClientID:     strings.TrimSpace(getenv(EnvGoogleClientID)),
 		GoogleClientSecret: strings.TrimSpace(getenv(EnvGoogleClientSecret)),
 		GoogleRefreshToken: strings.TrimSpace(getenv(EnvGoogleRefreshToken)),
-		ChromeProfileDir:   strings.TrimSpace(getenv(EnvChromeProfileDir)),
 		PostgresHost:       strings.TrimSpace(getenv(EnvPostgresHost)),
 		PostgresPort:       strings.TrimSpace(getenv(EnvPostgresPort)),
 		PostgresDB:         strings.TrimSpace(getenv(EnvPostgresDB)),
 		PostgresUser:       strings.TrimSpace(getenv(EnvPostgresUser)),
 		PostgresPassword:   getenv(EnvPostgresPassword),
 		PostgresDataDir:    strings.TrimSpace(getenv(EnvPostgresDataDir)),
-		ChromeDebugURL:     strings.TrimSpace(getenv(EnvChromeDebugURL)),
-	}
-	if cfg.ChromeDebugURL == "" {
-		cfg.ChromeDebugURL = "http://chrome:9222"
 	}
 	required := []struct {
 		key, value string
@@ -71,7 +62,6 @@ func LoadFrom(getenv func(string) string) (Config, error) {
 		{EnvGoogleClientID, cfg.GoogleClientID},
 		{EnvGoogleClientSecret, cfg.GoogleClientSecret},
 		{EnvGoogleRefreshToken, cfg.GoogleRefreshToken},
-		{EnvChromeProfileDir, cfg.ChromeProfileDir},
 		{EnvPostgresHost, cfg.PostgresHost},
 		{EnvPostgresPort, cfg.PostgresPort},
 		{EnvPostgresDB, cfg.PostgresDB},

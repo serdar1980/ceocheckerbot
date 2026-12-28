@@ -9,22 +9,12 @@ services:
       - ${POSTGRES_DATA_DIR}:/var/lib/postgresql/data
     restart: unless-stopped
 
-  chrome:
-    image: chromedp/headless-shell:stable
-    shm_size: 2gb
-    volumes:
-      - ${CHROME_PROFILE_DIR}:/chrome-profile
-    command: ["--user-data-dir=/chrome-profile", "--no-sandbox"]
-    restart: unless-stopped
-
   bot:
     build: .
     env_file:
       - .env
     environment:
       POSTGRES_HOST: postgres
-      CHROME_DEBUG_URL: http://chrome:9222
     depends_on:
       - postgres
-      - chrome
     restart: unless-stopped

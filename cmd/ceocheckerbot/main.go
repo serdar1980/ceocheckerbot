@@ -7,8 +7,6 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/serdar1980/ceocheckerbot/internal/access"
-	"github.com/serdar1980/ceocheckerbot/internal/browser"
 	"github.com/serdar1980/ceocheckerbot/internal/config"
 	"github.com/serdar1980/ceocheckerbot/internal/dialog"
 	"github.com/serdar1980/ceocheckerbot/internal/google"
@@ -43,15 +41,7 @@ func run() error {
 		return err
 	}
 
-	dlg := dialog.New(
-		st,
-		&access.Service{
-			Checker:   clients,
-			Requester: browser.NewChrome(cfg.ChromeDebugURL),
-		},
-		page.NewHTTPFetcher(),
-		google.NewBook(clients),
-	)
+	dlg := dialog.New(st, clients, page.NewHTTPFetcher(), google.NewBook(clients))
 
 	bot := telegram.New(cfg.TelegramBotToken, dlg.Handle)
 	return bot.Run(ctx)

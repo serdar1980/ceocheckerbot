@@ -4,8 +4,10 @@ package telegram
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -15,6 +17,10 @@ import (
 
 // Handler обрабатывает текст одного пользователя.
 type Handler func(ctx context.Context, telegramID int64, text string) (string, error)
+
+// handleTimeout ограничивает обработку одного сообщения: они идут по очереди,
+// и зависший запрос остановил бы бота для всех.
+const handleTimeout = 2 * time.Minute
 
 // Client — длинный опрос getUpdates.
 type Client struct {
@@ -42,6 +48,7 @@ func (c *Client) Run(ctx context.Context) error {
 			if ctx.Err() != nil {
 				return ctx.Err()
 			}
+			log.Printf("получение сообщений: %v", err)
 			time.Sleep(2 * time.Second)
 			continue
 		}
@@ -53,15 +60,18 @@ func (c *Client) Run(ctx context.Context) error {
 				continue
 			}
 			text := upd.Message.Text
-			reply, err := c.handler(ctx, upd.Message.From.ID, text)
+			handleCtx, cancel := context.WithTimeout(ctx, handleTimeout)
+			reply, err := c.handler(handleCtx, upd.Message.From.ID, text)
+			cancel()
 			if err != nil {
+				log.Printf("обработка сообщения: %v", err)
 				reply = "Не удалось обработать сообщение."
 			}
 			if reply == "" {
 				continue
 			}
 			if err := c.sendMessage(ctx, upd.Message.Chat.ID, reply); err != nil {
-				return fmt.Errorf("отправка ответа: %w", err)
+				log.Printf("отправка ответа: %v", err)
 			}
 		}
 	}
@@ -91,6 +101,15 @@ type chat struct {
 	ID int64 `json:"id"`
 }
 
+// withoutURL убирает из ошибки адрес запроса: в нём токен бота.
+func withoutURL(err error) error {
+	var urlErr *url.Error
+	if errors.As(err, &urlErr) {
+		return urlErr.Err
+	}
+	return err
+}
+
 func (c *Client) getUpdates(ctx context.Context) ([]update, error) {
 	q := url.Values{}
 	q.Set("timeout", "50")
@@ -102,7 +121,7 @@ func (c *Client) getUpdates(ctx context.Context) ([]update, error) {
 	}
 	resp, err := c.http.Do(req)
 	if err != nil {
-		return nil, err
+		return nil, withoutURL(err)
 	}
 	defer resp.Body.Close()
 	body, err := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
@@ -131,7 +150,7 @@ func (c *Client) sendMessage(ctx context.Context, chatID int64, text string) err
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	resp, err := c.http.Do(req)
 	if err != nil {
-		return err
+		return withoutURL(err)
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {

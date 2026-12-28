@@ -2,34 +2,43 @@ package google
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"net/http"
+	"strings"
 
 	"google.golang.org/api/googleapi"
+	"google.golang.org/api/sheets/v4"
 )
 
-// CanEdit читает capabilities.canModifyContent. Запись в таблицу не вызывает.
+// emptyBatchMessage — отказ Sheets API на пустой список запросов. Google
+// сначала проверяет право, поэтому до этого отказа доходит только редактор.
+const emptyBatchMessage = "Must specify at least one request"
+
+// errorInfoType есть в теле отказа из-за настройки: области токена или
+// выключенного API. У отказа из-за права на таблицу его нет.
+const errorInfoType = "google.rpc.ErrorInfo"
+
+// CanEdit узнаёт право на редактирование пустым batchUpdate. Таблица не меняется.
 func (c *Clients) CanEdit(ctx context.Context, spreadsheetID string) (bool, error) {
-	file, err := c.Drive.Files.Get(spreadsheetID).
-		Fields("capabilities/canModifyContent").
-		SupportsAllDrives(true).
-		Context(ctx).
-		Do()
-	if err != nil {
-		if isNoAccess(err) {
+	_, err := c.Sheets.Spreadsheets.BatchUpdate(spreadsheetID, &sheets.BatchUpdateSpreadsheetRequest{
+		Requests:        []*sheets.Request{},
+		ForceSendFields: []string{"Requests"},
+	}).Context(ctx).Do()
+	if err == nil {
+		return true, nil
+	}
+
+	var apiErr *googleapi.Error
+	if errors.As(err, &apiErr) {
+		switch {
+		case apiErr.Code == http.StatusBadRequest && strings.Contains(apiErr.Message, emptyBatchMessage):
+			return true, nil
+		case apiErr.Code == http.StatusNotFound:
+			return false, nil
+		case apiErr.Code == http.StatusForbidden && !strings.Contains(apiErr.Body, errorInfoType):
 			return false, nil
 		}
-		return false, fmt.Errorf("Drive files.get: %w", err)
 	}
-	if file.Capabilities == nil {
-		return false, nil
-	}
-	return file.Capabilities.CanModifyContent, nil
-}
-
-func isNoAccess(err error) bool {
-	apiErr, ok := err.(*googleapi.Error)
-	if !ok {
-		return false
-	}
-	return apiErr.Code == 403 || apiErr.Code == 404
+	return false, fmt.Errorf("Sheets batchUpdate: %w", err)
 }
