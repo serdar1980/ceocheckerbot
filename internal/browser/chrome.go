@@ -40,13 +40,7 @@ func (c *Chrome) RequestEdit(ctx context.Context, spreadsheetURL string) error {
 		return fmt.Errorf("открытие таблицы в браузере: %w", err)
 	}
 
-	clicked, err := clickFirst(taskCtx, []string{
-		`//button[contains(., "Request access")]`,
-		`//button[contains(., "Запросить доступ")]`,
-		`//div[@role="button" and contains(., "Request access")]`,
-		`//div[@role="button" and contains(., "Запросить доступ")]`,
-		`//*[@id="request-access-button"]`,
-	})
+	clicked, err := clickFirst(taskCtx, RequestButtonSelectors())
 	if err != nil {
 		return err
 	}
@@ -54,13 +48,25 @@ func (c *Chrome) RequestEdit(ctx context.Context, spreadsheetURL string) error {
 		return fmt.Errorf("кнопка запроса доступа не найдена")
 	}
 
-	_, _ = clickFirst(taskCtx, []string{
-		`//button[contains(., "Send request")]`,
-		`//button[contains(., "Отправить запрос")]`,
-		`//button[contains(., "Send")]`,
-		`//div[@role="button" and contains(., "Send request")]`,
-		`//div[@role="button" and contains(., "Отправить")]`,
-	})
+	if err := chromedp.Do(taskCtx, chromedp.Sleep(time.Second)); err != nil {
+		return fmt.Errorf("ожидание диалога запроса доступа: %w", err)
+	}
+
+	pageText, err := chromedp.Run(taskCtx, chromedp.Text(chromedp.CSS("body")))
+	if err != nil {
+		return fmt.Errorf("чтение страницы запроса доступа: %w", err)
+	}
+	if !sendPromptVisible(pageText) {
+		return nil
+	}
+
+	sent, err := clickFirst(taskCtx, SendButtonSelectors())
+	if err != nil {
+		return fmt.Errorf("отправка запроса доступа: %w", err)
+	}
+	if !sent {
+		return fmt.Errorf("диалог запроса открыт, кнопка отправки не нажата")
+	}
 	return nil
 }
 
@@ -71,6 +77,9 @@ func clickFirst(ctx context.Context, selectors []string) (bool, error) {
 		cancel()
 		if err == nil {
 			return true, nil
+		}
+		if ctx.Err() != nil {
+			return false, ctx.Err()
 		}
 	}
 	return false, nil

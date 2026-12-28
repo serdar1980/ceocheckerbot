@@ -2,6 +2,7 @@ package dialog
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"testing"
 
@@ -252,6 +253,51 @@ func TestK6NoWriteWithoutAccess(t *testing.T) {
 	}
 	if book.WriteCalls() != 0 {
 		t.Fatalf("К6: после адреса страницы запись вызывалась %d раз", book.WriteCalls())
+	}
+}
+
+func TestK6BrowserErrorStillAsksConfirm(t *testing.T) {
+	st := store.NewMemory()
+	book := sheet.NewMemory()
+	req := &access.CountingRequester{Err: errors.New("кнопка не найдена")}
+	d := New(st, &access.Service{
+		Checker:   &access.StaticChecker{Allow: false},
+		Requester: req,
+	}, fixturePages(), book)
+
+	ctx := context.Background()
+	reply, err := d.Handle(ctx, userID, sheetURL)
+	if err != nil {
+		t.Fatalf("К6: ошибка браузера не должна уходить общей ошибкой диалога: %v", err)
+	}
+	if !strings.Contains(reply, access.OwnerEmail) {
+		t.Fatalf("К6: ответ должен просить подтвердить доступ для %s: %q", access.OwnerEmail, reply)
+	}
+	if strings.Contains(reply, "Не удалось обработать сообщение") {
+		t.Fatalf("К6: штатный текст подменён общей ошибкой: %q", reply)
+	}
+	if book.WriteCalls() != 0 {
+		t.Fatalf("К6: запись вызывалась %d раз, ожидалось 0", book.WriteCalls())
+	}
+}
+
+func TestCheckerErrorIsNotConfirmAccess(t *testing.T) {
+	st := store.NewMemory()
+	book := sheet.NewMemory()
+	d := New(st, &access.Service{
+		Checker:   &access.StaticChecker{Err: errors.New("drive 500")},
+		Requester: &access.CountingRequester{},
+	}, fixturePages(), book)
+
+	reply, err := d.Handle(context.Background(), userID, sheetURL)
+	if err == nil {
+		t.Fatalf("ошибка Drive должна вернуться вызывающему, ответ %q", reply)
+	}
+	if strings.Contains(reply, access.OwnerEmail) {
+		t.Fatalf("ошибка Drive не должна маскироваться под подтверждение доступа: %q", reply)
+	}
+	if book.WriteCalls() != 0 {
+		t.Fatalf("при ошибке Drive запись вызывалась %d раз", book.WriteCalls())
 	}
 }
 

@@ -3,8 +3,13 @@ package access
 
 import (
 	"context"
+	"errors"
 	"fmt"
 )
+
+// ErrNeedAccess — права на редактирование нет. Браузер мог не нажать кнопку:
+// вызывающий всё равно сообщает пользователю подтвердить доступ.
+var ErrNeedAccess = errors.New("нужно подтвердить доступ на редактирование")
 
 const OwnerEmail = "chenballbey890@gmail.com"
 
@@ -36,9 +41,9 @@ func (s *Service) Ensure(ctx context.Context, spreadsheetID, spreadsheetURL stri
 		return true, nil
 	}
 	if err := s.Requester.RequestEdit(ctx, spreadsheetURL); err != nil {
-		return false, fmt.Errorf("запрос доступа: %w", err)
+		return false, fmt.Errorf("%w: %w", ErrNeedAccess, err)
 	}
-	return false, nil
+	return false, ErrNeedAccess
 }
 
 // ConfirmMessage — текст пользователю, пока владелец не выдал доступ.

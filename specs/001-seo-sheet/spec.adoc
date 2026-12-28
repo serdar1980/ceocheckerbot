@@ -173,8 +173,11 @@ Google, Telegram и PostgreSQL.
   строк листа A совпало с числом до записи B.
 . К5. Те же тесты: повторная запись имени A заменила строки листа A, число
   строк листа B осталось прежним.
-. К6. `internal/dialog.TestK6NoWriteWithoutAccess`: при отказе в праве
-  вызовов записи — 0, ответ содержит `chenballbey890@gmail.com`.
+. К6. `internal/dialog.TestK6NoWriteWithoutAccess` и
+  `internal/dialog.TestK6BrowserErrorStillAsksConfirm`: при отказе в праве
+  вызовов записи — 0, ответ содержит `chenballbey890@gmail.com`. Если
+  браузер не нажал кнопку, пользователь всё равно получает это сообщение,
+  вызовов записи — 0.
 . К7. `internal/page.TestK7ConflictingDuplicateSrc` и
   `internal/dialog.TestK7ConflictWritesZeroRows`: повтор абсолютного `src`
   с разными `alt` или `title` дал отказ, в подмену таблицы ушло 0 записей

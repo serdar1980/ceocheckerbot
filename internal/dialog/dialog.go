@@ -3,7 +3,9 @@ package dialog
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"log"
 	"net/url"
 	"regexp"
 	"strings"
@@ -66,12 +68,12 @@ func (d *Dialog) Handle(ctx context.Context, telegramID int64, text string) (str
 		if !ok {
 			return "Сохранённая ссылка на таблицу не разбирается. Пришлите ссылку ещё раз.", nil
 		}
-		allowed, err := d.Access.Ensure(ctx, id, binding.SpreadsheetURL)
+		allowed, reply, err := d.ensureAccess(ctx, id, binding.SpreadsheetURL)
 		if err != nil {
 			return "", err
 		}
 		if !allowed {
-			return access.ConfirmMessage(), nil
+			return reply, nil
 		}
 		d.pendingPage[telegramID] = trimmed
 		return "Пришлите имя листа.", nil
@@ -84,14 +86,31 @@ func (d *Dialog) Handle(ctx context.Context, telegramID int64, text string) (str
 }
 
 func (d *Dialog) afterSpreadsheet(ctx context.Context, spreadsheetID, spreadsheetURL string) (string, error) {
-	allowed, err := d.Access.Ensure(ctx, spreadsheetID, spreadsheetURL)
+	allowed, reply, err := d.ensureAccess(ctx, spreadsheetID, spreadsheetURL)
 	if err != nil {
 		return "", err
 	}
 	if !allowed {
-		return access.ConfirmMessage(), nil
+		return reply, nil
 	}
 	return "Таблица доступна. Пришлите адрес страницы.", nil
+}
+
+func (d *Dialog) ensureAccess(ctx context.Context, spreadsheetID, spreadsheetURL string) (bool, string, error) {
+	allowed, err := d.Access.Ensure(ctx, spreadsheetID, spreadsheetURL)
+	if errors.Is(err, access.ErrNeedAccess) {
+		if err != access.ErrNeedAccess {
+			log.Printf("запрос доступа: %v", err)
+		}
+		return false, access.ConfirmMessage(), nil
+	}
+	if err != nil {
+		return false, "", err
+	}
+	if !allowed {
+		return false, access.ConfirmMessage(), nil
+	}
+	return true, "", nil
 }
 
 func (d *Dialog) finishWrite(ctx context.Context, telegramID int64, binding store.Binding, hasBinding bool, pageURL, sheetName string) (string, error) {
@@ -106,12 +125,12 @@ func (d *Dialog) finishWrite(ctx context.Context, telegramID int64, binding stor
 	if !ok {
 		return "Сохранённая ссылка на таблицу не разбирается. Пришлите ссылку ещё раз.", nil
 	}
-	allowed, err := d.Access.Ensure(ctx, id, binding.SpreadsheetURL)
+	allowed, reply, err := d.ensureAccess(ctx, id, binding.SpreadsheetURL)
 	if err != nil {
 		return "", err
 	}
 	if !allowed {
-		return access.ConfirmMessage(), nil
+		return reply, nil
 	}
 	snap, err := d.Pages.Fetch(ctx, pageURL)
 	if err != nil {
