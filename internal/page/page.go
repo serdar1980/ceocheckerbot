@@ -4,6 +4,7 @@ package page
 import (
 	"fmt"
 	"net/url"
+	"regexp"
 	"strings"
 
 	"golang.org/x/net/html"
@@ -51,7 +52,7 @@ func Parse(base *url.URL, htmlSrc string) (*Snapshot, error) {
 			if n.Data == "title" && snap.Title == "" {
 				snap.Title = strings.TrimSpace(textContent(n))
 			}
-			if n.Data == "meta" && attr(n, "name") == "description" && snap.Description == "" {
+			if n.Data == "meta" && strings.EqualFold(attr(n, "name"), "description") && snap.Description == "" {
 				snap.Description = strings.TrimSpace(attr(n, "content"))
 			}
 			if n.Data == "img" {
@@ -74,13 +75,7 @@ func Parse(base *url.URL, htmlSrc string) (*Snapshot, error) {
 		if skipSrc(raw.src) {
 			continue
 		}
-		abs, err := absoluteURL(base, raw.src)
-		if err != nil {
-			return nil, err
-		}
-		if skipSrc(abs) {
-			continue
-		}
+		abs := absoluteURL(base, raw.src)
 		img := Image{
 			Role:  imageRole,
 			Src:   abs,
@@ -117,12 +112,24 @@ func skipSrc(src string) bool {
 		strings.Contains(s, "logo") || strings.Contains(s, "mc.yandex.ru")
 }
 
-func absoluteURL(base *url.URL, src string) (string, error) {
-	ref, err := url.Parse(strings.TrimSpace(src))
+// percentRe находит знак процента вместе с двумя шестнадцатеричными цифрами, если они есть.
+var percentRe = regexp.MustCompile(`%([0-9a-fA-F]{2})?`)
+
+// absoluteURL считает адрес от base. Одиночный процент экранируется, как в
+// браузере. Адрес, который не разбирается и после этого, остаётся как на странице.
+func absoluteURL(base *url.URL, src string) string {
+	src = strings.TrimSpace(src)
+	escaped := percentRe.ReplaceAllStringFunc(src, func(m string) string {
+		if m == "%" {
+			return "%25"
+		}
+		return m
+	})
+	ref, err := url.Parse(escaped)
 	if err != nil {
-		return "", fmt.Errorf("адрес картинки %q: %w", src, err)
+		return src
 	}
-	return base.ResolveReference(ref).String(), nil
+	return base.ResolveReference(ref).String()
 }
 
 func attr(n *html.Node, key string) string {

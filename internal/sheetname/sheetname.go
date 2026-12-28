@@ -24,10 +24,14 @@ const forbidden = `:\/?*[]`
 // FromURL возвращает имя листа: хост, путь без `/` на конце и строка запроса.
 // Запрещённые и управляющие знаки заменяются на `-`.
 func FromURL(u *url.URL) string {
-	full := strings.ToLower(u.Host) + strings.TrimRight(u.Path, "/")
+	path := u.Path
+	if !utf8.ValidString(path) {
+		path = u.EscapedPath() // не UTF-8: байты остаются в виде %XX, иначе имена совпадут
+	}
+	full := strings.ToLower(u.Host) + strings.TrimRight(path, "/")
 	if u.RawQuery != "" {
 		query, err := url.QueryUnescape(u.RawQuery)
-		if err != nil {
+		if err != nil || !utf8.ValidString(query) {
 			query = u.RawQuery
 		}
 		full += "?" + query

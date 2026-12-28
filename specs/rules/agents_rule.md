@@ -22,7 +22,8 @@
   `[repo] default_branch`.
 . Агент CI/CD выпускает релиз по `[rules] extra` файлу
   `specs/rules/releases_rule.md` и разделу `[release]`. Выкладка на сервер
-  идёт по разделу `[deploy]` в `.sdd.toml`. Ключи SSH в репозиторий не
+  идёт по разделу `[deploy]` в `.sdd.toml`. Репозиторий публичный, поэтому
+  этот раздел есть только в рабочей копии и не коммитится. Ключи SSH в репозиторий не
   копируются: агент берёт файлы по путям `identity_file` и
   `jump_identity_file`. Если прямой вход `user` на `host` не проходит,
   вход идёт через `jump_host`. Службы OpenVPN, WireGuard и hop на этом

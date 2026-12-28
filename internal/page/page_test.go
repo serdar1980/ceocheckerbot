@@ -109,6 +109,30 @@ func TestK6SportageClubImages(t *testing.T) {
 	}
 }
 
+func TestBrokenSrcDoesNotStopPage(t *testing.T) {
+	base, err := url.Parse("https://logoped.test/")
+	if err != nil {
+		t.Fatal(err)
+	}
+	snap, err := Parse(base, `<html><head><meta name="Description" content="d"></head><body>
+<img src="/ok.jpg"><img src="/skidka-50%.jpg"><img src="/a%20b.jpg"><img src="http://[bad"></body></html>`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"https://logoped.test/ok.jpg", "https://logoped.test/skidka-50%25.jpg", "https://logoped.test/a%20b.jpg", "http://[bad"}
+	if len(snap.Images) != len(want) {
+		t.Fatalf("картинок %d, ожидалось %d: %+v", len(snap.Images), len(want), snap.Images)
+	}
+	for i, src := range want {
+		if snap.Images[i].Src != src {
+			t.Errorf("картинка %d: %q, ожидалось %q", i, snap.Images[i].Src, src)
+		}
+	}
+	if snap.Description != "d" {
+		t.Errorf("регистр name у meta не важен, description %q", snap.Description)
+	}
+}
+
 func TestSkipSrc(t *testing.T) {
 	for _, src := range []string{"", "data:image/gif;base64,AAAA", "/a.SVG", "/images/LogoSC.png", "https://mc.yandex.ru/watch/1"} {
 		if !skipSrc(src) {

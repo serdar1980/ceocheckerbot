@@ -173,6 +173,24 @@ func TestK9BindingReadOnceAfterRestart(t *testing.T) {
 	}
 }
 
+func TestLongURLFitsTelegramMessage(t *testing.T) {
+	f := newFixture(true)
+	f.send(t, sheetURL)
+	long := pageA + "?q=" + strings.Repeat("x", 5000)
+	f.pages.Pages[long] = &page.Snapshot{URL: long}
+	reply := f.send(t, long)
+	if n := len([]rune(reply)); n > 4096 || !strings.Contains(reply, "Адрес сохранён") {
+		t.Fatalf("ответ из %d знаков: %.200q", n, reply)
+	}
+}
+
+func TestSpreadsheetIDFromMultiAccountLink(t *testing.T) {
+	id, ok := SpreadsheetID("https://docs.google.com/spreadsheets/u/1/d/OTHER/edit#gid=0")
+	if !ok || id != "OTHER" {
+		t.Fatalf("id %q, ok=%v", id, ok)
+	}
+}
+
 func TestConflictWritesNothing(t *testing.T) {
 	f := newFixture(true)
 	f.send(t, sheetURL)

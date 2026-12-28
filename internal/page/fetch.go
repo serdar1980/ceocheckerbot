@@ -48,7 +48,14 @@ func (f *HTTPFetcher) Fetch(ctx context.Context, pageURL string) (*Snapshot, err
 	if err != nil {
 		return nil, fmt.Errorf("чтение страницы: %w", err)
 	}
-	return Parse(base, string(body))
+	// После перенаправления относительные src считаются от конечного адреса,
+	// а в листе остаётся присланный.
+	snap, err := Parse(resp.Request.URL, string(body))
+	if err != nil {
+		return nil, err
+	}
+	snap.URL = base.String()
+	return snap, nil
 }
 
 // MapFetcher отдаёт заранее разобранные снимки. Для тестов.

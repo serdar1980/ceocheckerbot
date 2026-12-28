@@ -16,7 +16,7 @@ import (
 	"github.com/serdar1980/ceocheckerbot/internal/store"
 )
 
-var spreadsheetIDRe = regexp.MustCompile(`(?i)docs\.google\.com/spreadsheets/d/([a-zA-Z0-9-_]+)`)
+var spreadsheetIDRe = regexp.MustCompile(`(?i)docs\.google\.com/spreadsheets/(?:u/\d+/)?d/([a-zA-Z0-9-_]+)`)
 
 // Dialog обрабатывает одно входящее сообщение. Состояния между сообщениями в
 // процессе нет: связка id Telegram и ссылки читается из хранилища.
@@ -102,8 +102,15 @@ func (d *Dialog) canEdit(ctx context.Context, spreadsheetID string) (bool, error
 	return allowed, nil
 }
 
+// maxShownURL — сколько знаков адреса показывать: Telegram не принимает
+// сообщения длиннее 4096 знаков.
+const maxShownURL = 300
+
 // savedMessage — итог записи: адрес, лист и что собрано со страницы.
 func savedMessage(pageURL, sheetName string, snap *page.Snapshot) string {
+	if runes := []rune(pageURL); len(runes) > maxShownURL {
+		pageURL = string(runes[:maxShownURL]) + "…"
+	}
 	withoutAlt := 0
 	for _, img := range snap.Images {
 		if img.Alt == "" {

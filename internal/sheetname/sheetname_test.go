@@ -17,6 +17,7 @@ func TestK5NameFromURL(t *testing.T) {
 		"https://example.test:8080/a?id=1&x=2":                      "example.test-8080-a-id=1&x=2",
 		"https://example.test/%D1%81%D1%82%D0%B0%D1%82%D1%8C%D1%8F": "example.test-статья",
 	}
+	cases["https://example.test/%EA%E8%FF?q=%F1"] = "example.test-%EA%E8%FF-q=%F1"
 	for raw, want := range cases {
 		if got := FromURL(mustParse(t, raw)); got != want {
 			t.Errorf("%s: имя %q, ожидалось %q", raw, got, want)
