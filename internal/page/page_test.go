@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-func TestParseCollectionImages(t *testing.T) {
+func TestParseImages(t *testing.T) {
 	base, err := url.Parse("https://www.example.test/vse-poleznaya-informaciya")
 	if err != nil {
 		t.Fatal(err)
@@ -27,9 +27,13 @@ func TestParseCollectionImages(t *testing.T) {
 	if snap.URL != "https://www.example.test/vse-poleznaya-informaciya" {
 		t.Fatalf("url: %q", snap.URL)
 	}
-	if len(snap.Images) != 2 {
-		t.Fatalf("ожидалось 2 картинки, получено %d: %+v", len(snap.Images), snap.Images)
+	if len(snap.Images) != 3 {
+		t.Fatalf("ожидалось 3 картинки, получено %d: %+v", len(snap.Images), snap.Images)
 	}
+	if snap.Images[0].Src != "https://www.example.test/outside.jpg" {
+		t.Fatalf("картинка вне collection__item должна попасть в лист: %+v", snap.Images[0])
+	}
+	snap.Images = snap.Images[1:]
 	if snap.Images[0].Role != "image" || snap.Images[1].Role != "image" {
 		t.Fatalf("role записанных картинок должен быть image: %+v", snap.Images)
 	}
@@ -78,15 +82,41 @@ func TestSameSrcSameAltKeptOnce(t *testing.T) {
 	}
 }
 
-func TestSkipOutsideCollection(t *testing.T) {
-	base, _ := url.Parse("https://www.example.test/page")
-	htmlSrc := `<html><body><img src="/outside.jpg" alt="x" title="y"></body></html>`
+func TestK6SportageClubImages(t *testing.T) {
+	base, err := url.Parse("http://www.sportage-club.com/")
+	if err != nil {
+		t.Fatal(err)
+	}
+	htmlSrc := readFixture(t, "sportage.html")
+	if n := strings.Count(htmlSrc, "<img"); n != 13 {
+		t.Fatalf("в фикстуре %d img, ожидалось 13", n)
+	}
 	snap, err := Parse(base, htmlSrc)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(snap.Images) != 0 {
-		t.Fatalf("картинка вне collection__item не должна попасть в лист: %+v", snap.Images)
+	withoutAlt := 0
+	for _, img := range snap.Images {
+		if img.Alt == "" {
+			withoutAlt++
+		}
+	}
+	if len(snap.Images) != 9 || withoutAlt != 3 {
+		t.Fatalf("картинок %d, без alt %d, ожидалось 9 и 3: %+v", len(snap.Images), withoutAlt, snap.Images)
+	}
+	if snap.Title != "Sportage Club" || !strings.HasPrefix(snap.Description, "Kia Sportage Club.") {
+		t.Fatalf("title %q, description %q", snap.Title, snap.Description)
+	}
+}
+
+func TestSkipSrc(t *testing.T) {
+	for _, src := range []string{"", "data:image/gif;base64,AAAA", "/a.SVG", "/images/LogoSC.png", "https://mc.yandex.ru/watch/1"} {
+		if !skipSrc(src) {
+			t.Errorf("%q не должен попасть в лист", src)
+		}
+	}
+	if skipSrc("/images/kias.jpg") {
+		t.Error("обычная картинка отсеяна")
 	}
 }
 

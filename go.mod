@@ -3,7 +3,6 @@ module github.com/serdar1980/ceocheckerbot
 go 1.26.12
 
 require (
-	github.com/chromedp/chromedp v0.25.0
 	github.com/jackc/pgx/v5 v5.14.1
 	golang.org/x/net v0.65.0
 	golang.org/x/oauth2 v0.38.0
@@ -15,9 +14,7 @@ require (
 	cloud.google.com/go/auth/oauth2adapt v0.3.1 // indirect
 	cloud.google.com/go/compute/metadata v0.10.0 // indirect
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
-	github.com/chromedp/cdproto v0.162.7 // indirect
 	github.com/felixge/httpsnoop v1.1.0 // indirect
-	github.com/go-json-experiment/json v0.0.0-20260213210345-44df1a37e875 // indirect
 	github.com/go-logr/logr v1.4.4 // indirect
 	github.com/go-logr/stdr v1.2.2 // indirect
 	github.com/google/s2a-go v0.1.11 // indirect

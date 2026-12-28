@@ -1,52 +1,19 @@
-// Package access проверяет право на редактирование и при необходимости запрашивает его.
+// Package access описывает проверку права на редактирование и просьбу его выдать.
 package access
 
-import (
-	"context"
-	"errors"
-	"fmt"
-)
+import "context"
 
-// ErrNeedAccess — права на редактирование нет. Браузер мог не нажать кнопку:
-// вызывающий всё равно сообщает пользователю подтвердить доступ.
-var ErrNeedAccess = errors.New("нужно подтвердить доступ на редактирование")
-
+// OwnerEmail — аккаунт, от имени которого бот пишет в таблицы.
 const OwnerEmail = "chenballbey890@gmail.com"
 
-// Checker читает, есть ли право на редактирование. Запись в таблицу не вызывает.
+// Checker читает, есть ли право на редактирование. Содержимое таблицы не меняет.
 type Checker interface {
 	CanEdit(ctx context.Context, spreadsheetID string) (bool, error)
 }
 
-// Requester нажимает кнопку запроса доступа в браузере. Sheets API сюда не входит.
-type Requester interface {
-	RequestEdit(ctx context.Context, spreadsheetURL string) error
-	Calls() int
-}
-
-// Service решает, нужен ли запрос доступа.
-type Service struct {
-	Checker   Checker
-	Requester Requester
-}
-
-// Ensure возвращает true, если право на редактирование уже есть.
-// Если права нет, запрос уходит в браузер ровно один раз за вызов.
-func (s *Service) Ensure(ctx context.Context, spreadsheetID, spreadsheetURL string) (bool, error) {
-	ok, err := s.Checker.CanEdit(ctx, spreadsheetID)
-	if err != nil {
-		return false, fmt.Errorf("проверка права на редактирование: %w", err)
-	}
-	if ok {
-		return true, nil
-	}
-	if err := s.Requester.RequestEdit(ctx, spreadsheetURL); err != nil {
-		return false, fmt.Errorf("%w: %w", ErrNeedAccess, err)
-	}
-	return false, ErrNeedAccess
-}
-
-// ConfirmMessage — текст пользователю, пока владелец не выдал доступ.
-func ConfirmMessage() string {
-	return "Подтвердите доступ на редактирование для " + OwnerEmail
+// GrantMessage — просьба выдать доступ. Уходит, пока права на редактирование нет.
+func GrantMessage() string {
+	return "Дайте доступ к таблице для " + OwnerEmail + ".\n" +
+		"Откройте таблицу, нажмите «Настройки доступа», добавьте этот адрес с ролью «Редактор».\n" +
+		"После этого пришлите адрес страницы."
 }

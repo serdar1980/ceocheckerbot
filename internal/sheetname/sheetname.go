@@ -1,28 +1,47 @@
-// Package sheetname проверяет имя листа, которое прислал пользователь.
+// Package sheetname собирает имя листа из адреса страницы.
 package sheetname
 
 import (
-	"fmt"
+	"crypto/sha256"
+	"encoding/hex"
+	"net/url"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 )
 
 const (
-	minLen = 1
 	maxLen = 99
+	// cutLen — сколько знаков остаётся от длинного имени перед хвостом из хеша.
+	cutLen = 90
+	// hashLen — длина хвоста, по которому различаются длинные адреса.
+	hashLen = 8
 )
 
-// forbidden — знаки, которые спецификация запрещает в имени листа.
+// forbidden — знаки, которые нельзя использовать в имени листа.
 const forbidden = `:\/?*[]`
 
-// Validate принимает имя как есть: символы не выкидываются, префикс не добавляется.
-func Validate(name string) error {
-	n := utf8.RuneCountInString(name)
-	if n < minLen || n > maxLen {
-		return fmt.Errorf("имя листа должно быть от %d до %d знаков, сейчас %d", minLen, maxLen, n)
+// FromURL возвращает имя листа: хост, путь без `/` на конце и строка запроса.
+// Запрещённые и управляющие знаки заменяются на `-`.
+func FromURL(u *url.URL) string {
+	full := strings.ToLower(u.Host) + strings.TrimRight(u.Path, "/")
+	if u.RawQuery != "" {
+		query, err := url.QueryUnescape(u.RawQuery)
+		if err != nil {
+			query = u.RawQuery
+		}
+		full += "?" + query
 	}
-	if strings.ContainsAny(name, forbidden) {
-		return fmt.Errorf("имя листа содержит запрещённый знак")
+
+	name := strings.Map(func(r rune) rune {
+		if strings.ContainsRune(forbidden, r) || unicode.IsControl(r) {
+			return '-'
+		}
+		return r
+	}, full)
+	if utf8.RuneCountInString(name) <= maxLen {
+		return name
 	}
-	return nil
+	sum := sha256.Sum256([]byte(full))
+	return string([]rune(name)[:cutLen]) + "-" + hex.EncodeToString(sum[:])[:hashLen]
 }

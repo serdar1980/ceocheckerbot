@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -55,6 +56,7 @@ func (c *Client) Run(ctx context.Context) error {
 			text := upd.Message.Text
 			reply, err := c.handler(ctx, upd.Message.From.ID, text)
 			if err != nil {
+				log.Printf("обработка сообщения: %v", err)
 				reply = "Не удалось обработать сообщение."
 			}
 			if reply == "" {

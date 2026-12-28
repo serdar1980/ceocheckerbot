@@ -3,7 +3,7 @@
 :toc-title: Содержание
 :sectnums:
 :revdate: 2026-12-28
-:status: draft
+:status: implemented
 :issue: #3
 
 == Что и зачем
@@ -106,3 +106,34 @@ Google, Telegram и PostgreSQL.
   не собираются.
 . Страницы не в UTF-8 не перекодируются.
 . Правило `role` = `infographic` по-прежнему не согласовано.
+
+== Результаты
+
+Измерение: `go test ./...` на фикстурах и подменах; подмена Google —
+локальный HTTP-сервер теста. `go build ./...`, `go vet ./...` и
+`py -3 specs/check.py` завершились без ошибок.
+
+. К1. `internal/dialog.TestK1SpreadsheetWithoutAccessAsksToGrant` и
+  `internal/access.TestK1GrantMessage`: ответ — просьба дать доступ, связка
+  сохранена, записей — 0.
+. К2. `internal/dialog.TestK2PageWithoutAccessAsksToGrant`: загрузок — 0,
+  записей — 0. После выдачи права тот же адрес записан без новой ссылки.
+. К3. `internal/google.TestK3CanEdit`: 6 ответов из 6 разобраны как
+  ожидалось, тело каждого запроса — `{"requests":[]}`.
+. К4, К7. `internal/dialog.TestK4K7PageWrittenAtOnce`: 1 адрес — 1 запись,
+  ответ совпал с ожидаемым текстом целиком.
+. К5. `internal/sheetname`: `TestK5NameFromURL`,
+  `TestK5ForbiddenRunesReplaced` — 7 замен из 7, `TestK5LongNames` —
+  длина 99, имена двух длинных адресов различны.
+. К6. `internal/page.TestK6SportageClubImages`: из 13 `img` отобрано 9,
+  без `alt` — 3.
+. К8. `internal/dialog.TestK8SheetsAreIsolated` и
+  `internal/sheet.TestK4K5SheetIsolation`: число строк чужого листа не
+  изменилось.
+. К9. `internal/dialog.TestK9BindingReadOnceAfterRestart`: связка прочитана
+  1 раз, адрес записан.
+
+Вне тестов, 2026-12-28, разбор живых страниц тем же кодом:
+`http://www.sportage-club.com/` — 9 картинок, без `alt` — 3;
+`https://www.artroveron.ru/vse-poleznaya-informaciya` — 86 картинок, без
+`alt` — 41, как в снимке `docs/seo-etalon.xlsx`.

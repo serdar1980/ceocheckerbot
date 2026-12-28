@@ -45,8 +45,8 @@ func Parse(base *url.URL, htmlSrc string) (*Snapshot, error) {
 
 	snap := &Snapshot{URL: strings.TrimSpace(base.String())}
 	var images []rawImage
-	var walk func(*html.Node, bool)
-	walk = func(n *html.Node, inCollection bool) {
+	var walk func(*html.Node)
+	walk = func(n *html.Node) {
 		if n.Type == html.ElementNode {
 			if n.Data == "title" && snap.Title == "" {
 				snap.Title = strings.TrimSpace(textContent(n))
@@ -54,10 +54,7 @@ func Parse(base *url.URL, htmlSrc string) (*Snapshot, error) {
 			if n.Data == "meta" && attr(n, "name") == "description" && snap.Description == "" {
 				snap.Description = strings.TrimSpace(attr(n, "content"))
 			}
-			if classContains(attr(n, "class"), "collection__item") {
-				inCollection = true
-			}
-			if n.Data == "img" && inCollection {
+			if n.Data == "img" {
 				images = append(images, rawImage{
 					src:   attr(n, "src"),
 					alt:   attr(n, "alt"),
@@ -66,10 +63,10 @@ func Parse(base *url.URL, htmlSrc string) (*Snapshot, error) {
 			}
 		}
 		for c := n.FirstChild; c != nil; c = c.NextSibling {
-			walk(c, inCollection)
+			walk(c)
 		}
 	}
-	walk(doc, false)
+	walk(doc)
 
 	seen := make(map[string]Image)
 	order := make([]string, 0)
@@ -112,16 +109,12 @@ type rawImage struct {
 	src, alt, title string
 }
 
+// skipSrc отсеивает то, что не описывается в листе: пустые и встроенные адреса,
+// svg, логотипы и счётчик. Регистр адреса не важен.
 func skipSrc(src string) bool {
-	s := strings.TrimSpace(src)
-	if s == "" {
-		return true
-	}
-	lower := strings.ToLower(s)
-	if strings.Contains(lower, ".svg") || strings.Contains(s, "logo") || strings.Contains(s, "mc.yandex.ru") {
-		return true
-	}
-	return false
+	s := strings.ToLower(strings.TrimSpace(src))
+	return s == "" || strings.HasPrefix(s, "data:") || strings.Contains(s, ".svg") ||
+		strings.Contains(s, "logo") || strings.Contains(s, "mc.yandex.ru")
 }
 
 func absoluteURL(base *url.URL, src string) (string, error) {
@@ -130,10 +123,6 @@ func absoluteURL(base *url.URL, src string) (string, error) {
 		return "", fmt.Errorf("адрес картинки %q: %w", src, err)
 	}
 	return base.ResolveReference(ref).String(), nil
-}
-
-func classContains(class, token string) bool {
-	return strings.Contains(class, token)
 }
 
 func attr(n *html.Node, key string) string {
