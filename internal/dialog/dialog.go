@@ -85,6 +85,9 @@ func (d *Dialog) writePage(ctx context.Context, binding store.Binding, pageURL s
 		if errors.As(err, &conflict) {
 			return "Страница не записана: у повторов одного адреса картинки разные alt или title.", nil
 		}
+		if errors.Is(err, page.ErrForbiddenAddress) {
+			return "Этот адрес не открыть: бот загружает только сайты в интернете на портах 80 и 443.", nil
+		}
 		return "", fmt.Errorf("чтение страницы: %w", err)
 	}
 	name := sheetname.FromURL(u)
